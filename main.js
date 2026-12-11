@@ -7,8 +7,13 @@ const appContainer = document.getElementById('app');
 const loginContainer = document.getElementById('login-container');
 const btnLogin = document.getElementById('btn-login');
 
+// Grand Miramor hesabı devre dışı. true olduğu sürece kimse giriş yapamaz ve açık oturumlar kapanır.
+// Yeniden açmak için false yapın.
+const ACCESS_SUSPENDED = true;
+
 async function checkAuthAndInit() {
-  if (sessionStorage.getItem('otel_auth') === 'true') {
+  if (ACCESS_SUSPENDED) sessionStorage.removeItem('otel_auth');
+  if (!ACCESS_SUSPENDED && sessionStorage.getItem('otel_auth') === 'true') {
     appContainer.style.display = 'none'; // hide until loaded
     loginContainer.style.display = 'none';
     
@@ -27,6 +32,13 @@ btnLogin.addEventListener('click', async () => {
   const id = document.getElementById('login-id').value;
   const pass = document.getElementById('login-pass').value;
   
+  if (ACCESS_SUSPENDED) {
+    const err = document.getElementById('login-error');
+    err.innerText = 'Bu hesap devre dışı bırakılmıştır. Lütfen sistem yöneticisi ile iletişime geçin.';
+    err.style.display = 'block';
+    return;
+  }
+
   if (id === 'mcakir' && pass === '1234') {
     btnLogin.innerText = 'Yükleniyor...';
     btnLogin.disabled = true;
