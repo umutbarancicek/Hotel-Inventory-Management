@@ -34,7 +34,7 @@ btnLogin.addEventListener('click', async () => {
   
   if (ACCESS_SUSPENDED) {
     const err = document.getElementById('login-error');
-    err.innerText = 'Bu hesap devre dışı bırakılmıştır. Lütfen sistem yöneticisi ile iletişime geçin.';
+    err.innerHTML = 'Site inaktif edilmiştir.<br>İletişim için: <a href="mailto:cicekumutbaran@gmail.com" style="color:inherit;text-decoration:underline;">cicekumutbaran@gmail.com</a>';
     err.style.display = 'block';
     return;
   }
