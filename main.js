@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx';
 import './style.css';
 import { DataService } from './dataService.js';
+import { auth } from './firebaseConfig.js';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 
 // AUTHENTICATION LOGIC
 const appContainer = document.getElementById('app');
@@ -12,8 +14,9 @@ const btnLogin = document.getElementById('btn-login');
 const ACCESS_SUSPENDED = true;
 
 async function checkAuthAndInit() {
-  if (ACCESS_SUSPENDED) sessionStorage.removeItem('otel_auth');
-  if (!ACCESS_SUSPENDED && sessionStorage.getItem('otel_auth') === 'true') {
+  await auth.authStateReady();
+  if (ACCESS_SUSPENDED && auth.currentUser) await signOut(auth);
+  if (!ACCESS_SUSPENDED && auth.currentUser) {
     appContainer.style.display = 'none'; // hide until loaded
     loginContainer.style.display = 'none';
     
@@ -28,13 +31,6 @@ async function checkAuthAndInit() {
 }
 checkAuthAndInit();
 
-async function hashPassword(password, saltHex) {
-  const salt = new Uint8Array(saltHex.match(/../g).map(b => parseInt(b, 16)));
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256);
-  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
-}
-
 btnLogin.addEventListener('click', async () => {
   const id = document.getElementById('login-id').value;
   const pass = document.getElementById('login-pass').value;
@@ -46,13 +42,21 @@ btnLogin.addEventListener('click', async () => {
     return;
   }
 
-  if (id === 'mcakir' && await hashPassword(pass, '5c6d30b3201d2877532e236244c5666b') === '5f8ef3dbeb371172815544b9e43b4dea78d8b03bab6162f23920600758747c6d') {
+  btnLogin.disabled = true;
+  let signedIn = true;
+  try {
+    await signInWithEmailAndPassword(auth, id.trim(), pass);
+  } catch {
+    signedIn = false;
+  }
+  btnLogin.disabled = false;
+
+  if (signedIn) {
     btnLogin.innerText = 'Yükleniyor...';
     btnLogin.disabled = true;
     
     await DataService.init();
     
-    sessionStorage.setItem('otel_auth', 'true');
     appContainer.style.display = 'flex';
     loginContainer.style.display = 'none';
     document.getElementById('login-error').style.display = 'none';
@@ -70,7 +74,7 @@ document.getElementById('login-pass').addEventListener('keypress', (e) => {
 });
 
 document.getElementById('btn-logout').addEventListener('click', () => {
-  sessionStorage.removeItem('otel_auth');
+  signOut(auth);
   window.location.reload();
 });
 
