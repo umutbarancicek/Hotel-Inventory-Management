@@ -28,6 +28,13 @@ async function checkAuthAndInit() {
 }
 checkAuthAndInit();
 
+async function hashPassword(password, saltHex) {
+  const salt = new Uint8Array(saltHex.match(/../g).map(b => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 btnLogin.addEventListener('click', async () => {
   const id = document.getElementById('login-id').value;
   const pass = document.getElementById('login-pass').value;
@@ -39,7 +46,7 @@ btnLogin.addEventListener('click', async () => {
     return;
   }
 
-  if (id === 'mcakir' && pass === '1234') {
+  if (id === 'mcakir' && await hashPassword(pass, '5c6d30b3201d2877532e236244c5666b') === '5f8ef3dbeb371172815544b9e43b4dea78d8b03bab6162f23920600758747c6d') {
     btnLogin.innerText = 'Yükleniyor...';
     btnLogin.disabled = true;
     
